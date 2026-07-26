@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Research Agent - Autonomous Generative AI Intelligence</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Header & Top Navigation -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">
+        <h1>AI Research Agent</h1>
+        <span>Generative AI Domain</span>
+      </div>
+    </div>
+    
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-tab="studio"><i data-lucide="cpu"></i> Research Studio</button>
+      <button class="nav-btn" data-tab="arxiv"><i data-lucide="book-open"></i> arXiv Explorer</button>
+      <button class="nav-btn" data-tab="reports"><i data-lucide="file-text"></i> Reports & Matrices</button>
+      <button class="nav-btn" data-tab="graph"><i data-lucide="share-2"></i> Knowledge Graph</button>
+      <button class="nav-btn" data-tab="codelab"><i data-lucide="code"></i> Architecture Lab</button>
+      <button class="nav-btn" data-tab="guide"><i data-lucide="graduation-cap"></i> Zero-to-Hero Guide</button>
+    </nav>
+  </header>
+
+  <!-- Main App Layout -->
+  <main class="app-container">
+
+    <!-- TAB 1: RESEARCH STUDIO -->
+    <section id="studio" class="tab-content active">
+      
+      <!-- Hero Search Card -->
+      <div class="hero-search">
+        <div class="search-title">
+          <h2>Autonomous AI Research & Synthesis</h2>
+          <p>Decompose complex topics, query academic sources, chunk vector embeddings, audit citations, and compile executive reports.</p>
+        </div>
+        
+        <div class="search-box">
+          <div class="search-input-wrapper">
+            <input type="text" id="researchQueryInput" placeholder="e.g. Reasoning Models & Test-Time Compute in Generative AI..." value="Reasoning Models & Test-Time Compute in Generative AI" onkeydown="if(event.key==='Enter'){event.preventDefault();window.launchResearchPipeline&&window.launchResearchPipeline();}">
+          </div>
+          <button class="btn-primary" id="runResearchBtn" onclick="window.launchResearchPipeline && window.launchResearchPipeline()">
+            <i data-lucide="play-circle"></i> Launch Research Pipeline
+          </button>
+        </div>
+
+        <div class="quick-topics">
+          <label>Trending Topics:</label>
+          <button class="chip" data-topic="Reasoning Models & Test-Time Compute (o1, DeepSeek-R1)" onclick="window.selectChipTopic && window.selectChipTopic(this)">Reasoning Models (o1 / DeepSeek-R1)</button>
+          <button class="chip" data-topic="Multi-Agent Systems and Tool-Use Benchmarks" onclick="window.selectChipTopic && window.selectChipTopic(this)">Multi-Agent Tool Use</button>
+          <button class="chip" data-topic="Diffusion Transformers (DiT) for Video Generation" onclick="window.selectChipTopic && window.selectChipTopic(this)">Diffusion Transformers (DiT)</button>
+          <button class="chip" data-topic="Small Language Models (SLMs) & Quantization" onclick="window.selectChipTopic && window.selectChipTopic(this)">Small Language Models (SLMs)</button>
+          <button class="chip" data-topic="Agentic RAG vs Long-Context Windows" onclick="window.selectChipTopic && window.selectChipTopic(this)">Agentic RAG vs Long-Context</button>
+        </div>
+      </div>
+
+      <!-- Pipeline Execution Grid -->
+      <div class="pipeline-section">
+        
+        <!-- Main Agent Pipeline Progress Card -->
+        <div class="agent-pipeline-card">
+          <div class="card-header">
+            <div class="card-title">
+              <i data-lucide="workflow" style="color: var(--accent-primary);"></i>
+              Multi-Agent Orchestrator Pipeline
+            </div>
+            <div class="status-badge" id="pipelineStatusBadge">
+              <div class="status-dot"></div>
+              <span>Ready for Dispatch</span>
+            </div>
+          </div>
+
+          <!-- 5 Agent Nodes -->
+          <div class="agent-flow-nodes">
+            <div class="agent-node" id="node-planner">
+              <div class="agent-icon">🧠</div>
+              <div class="agent-name">Planner Agent</div>
+              <div class="agent-role">Query Decomposition</div>
+            </div>
+            <div class="agent-node" id="node-search">
+              <div class="agent-icon">🔎</div>
+              <div class="agent-name">Search Agent</div>
+              <div class="agent-role">arXiv / Web Retrieval</div>
+            </div>
+            <div class="agent-node" id="node-rag">
+              <div class="agent-icon">⚡</div>
+              <div class="agent-name">RAG Synthesizer</div>
+              <div class="agent-role">Chunk & Vector Score</div>
+            </div>
+            <div class="agent-node" id="node-verifier">
+              <div class="agent-icon">🛡️</div>
+              <div class="agent-name">Citation Verifier</div>
+              <div class="agent-role">Grounding & Audit</div>
+            </div>
+            <div class="agent-node" id="node-writer">
+              <div class="agent-icon">📊</div>
+              <div class="agent-name">Report Writer</div>
+              <div class="agent-role">Markdown Synthesis</div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="progress-bar-container">
+            <div class="progress-bar" id="pipelineProgressBar"></div>
+          </div>
+
+          <!-- Live Agent Log Console -->
+          <div class="card-title" style="font-size: 0.9rem; margin-bottom: 10px;">
+            <i data-lucide="terminal" style="color: var(--accent-cyan);"></i> Live Inter-Agent Thought Logs
+          </div>
+          <div class="live-logs-container" id="liveAgentLogs">
+            <div class="log-entry">
+              <span class="log-time">[System]</span>
+              <span class="log-agent">Orchestrator:</span> Pipeline initialized. Waiting for user research prompt...
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Stats -->
+        <div class="sidebar-panel">
+          <div class="panel-box">
+            <div class="panel-title">Pipeline Metrics</div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-value" id="statPapersCount">0</div>
+                <div class="stat-label">Papers Retrieved</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="statChunksCount">0</div>
+                <div class="stat-label">Vector Chunks</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="statCitationsCount">0</div>
+                <div class="stat-label">Verified Claims</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="statAccuracy">99.2%</div>
+                <div class="stat-label">Grounding Score</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-title">Active Data Sources</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+              <div>🟢 <strong>arXiv API</strong> (cs.AI, cs.CL, cs.LG)</div>
+              <div>🟢 <strong>Semantic Scholar</strong> (Academic Metadata)</div>
+              <div>🟢 <strong>ChromaDB Vector Store</strong> (Embeddings)</div>
+              <div>🟢 <strong>Citation Inspector Engine</strong></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Generated Synthesis Report Preview -->
+      <div class="report-section" id="reportPreviewSection" style="display: none;">
+        <div class="report-header">
+          <div class="report-title">
+            <h3 id="reportTitleText">Executive Intelligence Report</h3>
+            <div class="report-meta">
+              <span>📅 Date: <strong id="reportDateText">2026-07-26</strong></span>
+              <span>🛡️ Grounding Audit: <strong style="color: var(--accent-emerald);">Passed (100% Citation Backed)</strong></span>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn-secondary" id="exportMarkdownBtn"><i data-lucide="file-code"></i> Export Markdown</button>
+            <button class="btn-secondary" id="exportBibtexBtn"><i data-lucide="bookmark"></i> Export BibTeX</button>
+          </div>
+        </div>
+
+        <div class="report-body" id="reportMarkdownBody">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 2: ARXIV EXPLORER -->
+    <section id="arxiv" class="tab-content">
+      <div class="hero-search" style="padding: 24px;">
+        <div class="search-title">
+          <h2>Direct Academic Search (arXiv & Semantic Scholar)</h2>
+          <p>Search over 2,000,000+ open-access papers in Artificial Intelligence, Machine Learning, and Computational Linguistics.</p>
+        </div>
+        <div class="search-box">
+          <div class="search-input-wrapper">
+            <input type="text" id="arxivExplorerInput" placeholder="Search arXiv titles, authors, or abstracts..." value="Reasoning Models">
+          </div>
+          <button class="btn-primary" id="searchArxivExplorerBtn">
+            <i data-lucide="search"></i> Search Academic Database
+          </button>
+        </div>
+      </div>
+
+      <div id="arxivResultsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px;">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- TAB 3: REPORTS & MATRICES -->
+    <section id="reports" class="tab-content">
+      <div class="report-section">
+        <div class="card-title" style="font-size: 1.3rem; margin-bottom: 16px;">
+          <i data-lucide="table" style="color: var(--accent-cyan);"></i> Comparative Methodology & Benchmark Matrix
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+          Side-by-side comparative analysis synthesized automatically by the Analyst Agent.
+        </p>
+
+        <div class="matrix-table-container">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th>Paper / Model</th>
+                <th>Primary Architecture</th>
+                <th>Inference Technique</th>
+                <th>Benchmark Score</th>
+                <th>Key Limitation</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KNOWLEDGE GRAPH -->
+    <section id="graph" class="tab-content">
+      <div class="graph-container">
+        <div class="card-header" style="margin-bottom: 16px;">
+          <div class="card-title">
+            <i data-lucide="share-2" style="color: var(--accent-secondary);"></i>
+            Interactive Academic Knowledge & Author Graph
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">
+            Click and drag nodes to explore paper relationships.
+          </div>
+        </div>
+
+        <canvas id="knowledgeGraphCanvas"></canvas>
+
+        <div class="graph-overlay-info">
+          <div>🔵 <strong>Primary Research Topic</strong></div>
+          <div>🟣 <strong>Retrieved Academic Papers</strong></div>
+          <div>🟢 <strong>Verified Citation Chunks</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ARCHITECTURE LAB -->
+    <section id="codelab" class="tab-content">
+      <div class="code-lab-grid">
+        <div class="code-tree-panel">
+          <div class="panel-title">System Modules</div>
+          <div class="file-item active" data-file="agent_backend.py">
+            <i data-lucide="file-code"></i> agent_backend.py
+          </div>
+          <div class="file-item" data-file="server.py">
+            <i data-lucide="server"></i> server.py
+          </div>
+          <div class="file-item" data-file="rag_pipeline.py">
+            <i data-lucide="database"></i> rag_pipeline.py
+          </div>
+        </div>
+
+        <div class="code-viewer-panel">
+          <pre><code id="codeViewerContent"># Loading module source code...</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: ZERO TO HERO GUIDE -->
+    <section id="guide" class="tab-content">
+      <div class="hero-search" style="padding: 28px;">
+        <h2>🎓 Zero-to-Hero AI Research Agent Masterclass</h2>
+        <p>If you have zero prior knowledge, follow this structured 5-phase roadmap to master building autonomous research agents from scratch.</p>
+      </div>
+
+      <div class="guide-grid">
+        
+        <div class="guide-card">
+          <div class="guide-step-badge">PHASE 1: WEEK 1</div>
+          <h3>1. Python & LLM API Foundations</h3>
+          <p>Understand how Large Language Models work, system prompts, JSON structured outputs, and calling OpenAI/Gemini/Ollama APIs.</p>
+          <div class="concept-pills">
+            <span class="pill">Python 3.11</span>
+            <span class="pill">OpenAI / Gemini SDK</span>
+            <span class="pill">Prompt Engineering</span>
+            <span class="pill">JSON Schemas</span>
+          </div>
+        </div>
+
+        <div class="guide-card">
+          <div class="guide-step-badge">PHASE 2: WEEK 2</div>
+          <h3>2. RAG & Vector Embeddings</h3>
+          <p>Learn how to split PDFs into text chunks, compute dense vector embeddings, store them in ChromaDB/Qdrant, and perform similarity search.</p>
+          <div class="concept-pills">
+            <span class="pill">Document Chanking</span>
+            <span class="pill">Text Embeddings</span>
+            <span class="pill">ChromaDB / Qdrant</span>
+            <span class="pill">Cosine Similarity</span>
+          </div>
+        </div>
+
+        <div class="guide-card">
+          <div class="guide-step-badge">PHASE 3: WEEK 3</div>
+          <h3>3. Autonomous Tool-Use Agents</h3>
+          <p>Transform LLMs from text generators into agents by giving them tools: searching arXiv API, fetching web pages, and executing ReAct loops.</p>
+          <div class="concept-pills">
+            <span class="pill">ReAct Pattern</span>
+            <span class="pill">Function Calling</span>
+            <span class="pill">arXiv API</span>
+            <span class="pill">Web Scraping</span>
+          </div>
+        </div>
+
+        <div class="guide-card">
+          <div class="guide-step-badge">PHASE 4: WEEK 4</div>
+          <h3>4. Multi-Agent Systems</h3>
+          <p>Orchestrate specialized teams: Planner Agent (decomposition), Searcher Agent (retrieval), Analyst Agent (RAG), and Verifier Agent (citation audit).</p>
+          <div class="concept-pills">
+            <span class="pill">LangGraph</span>
+            <span class="pill">CrewAI</span>
+            <span class="pill">State Machines</span>
+            <span class="pill">Inter-Agent Comm</span>
+          </div>
+        </div>
+
+        <div class="guide-card">
+          <div class="guide-step-badge">PHASE 5: WEEK 5+</div>
+          <h3>5. Verification & Frontend UI</h3>
+          <p>Eliminate AI hallucinations through grounding checks, generate BibTeX citations, build UI visualizers, and deploy for real-world research use.</p>
+          <div class="concept-pills">
+            <span class="pill">Citation Grounding</span>
+            <span class="pill">Knowledge Graphs</span>
+            <span class="pill">BibTeX Export</span>
+            <span class="pill">Web Studio UI</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Citation Inspector Modal -->
+  <div class="modal-overlay" id="citationModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalCitationTitle">Citation Source Inspector</h3>
+        <button class="modal-close" id="closeModalBtn">&times;</button>
+      </div>
+      <div class="modal-body" id="modalCitationBody">
+        <!-- Dynamic content -->
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

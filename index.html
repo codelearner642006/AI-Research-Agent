@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Research Agent - Autonomous Generative AI Intelligence</title>
+  <title>AI Research Agent - arXiv Research Prototype</title>
   <link rel="stylesheet" href="style.css">
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -39,8 +39,8 @@
       <!-- Hero Search Card -->
       <div class="hero-search">
         <div class="search-title">
-          <h2>Autonomous AI Research & Synthesis</h2>
-          <p>Decompose complex topics, query academic sources, chunk vector embeddings, audit citations, and compile executive reports.</p>
+          <h2>AI Research Assistant (Prototype)</h2>
+          <p>Enter a topic, fetch papers from arXiv, and view abstract excerpts with references.</p>
         </div>
         
         <div class="search-box">
@@ -93,12 +93,12 @@
             <div class="agent-node" id="node-rag">
               <div class="agent-icon">⚡</div>
               <div class="agent-name">RAG Synthesizer</div>
-              <div class="agent-role">Chunk & Vector Score</div>
+              <div class="agent-role">Abstract Excerpts</div>
             </div>
             <div class="agent-node" id="node-verifier">
               <div class="agent-icon">🛡️</div>
-              <div class="agent-name">Citation Verifier</div>
-              <div class="agent-role">Grounding & Audit</div>
+              <div class="agent-name">Citation Linker</div>
+              <div class="agent-role">Source Linking</div>
             </div>
             <div class="agent-node" id="node-writer">
               <div class="agent-icon">📊</div>
@@ -135,11 +135,11 @@
               </div>
               <div class="stat-card">
                 <div class="stat-value" id="statChunksCount">0</div>
-                <div class="stat-label">Vector Chunks</div>
+                <div class="stat-label">Excerpts</div>
               </div>
               <div class="stat-card">
                 <div class="stat-value" id="statCitationsCount">0</div>
-                <div class="stat-label">Verified Claims</div>
+                <div class="stat-label">Linked Excerpts</div>
               </div>
               <div class="stat-card">
                 <div class="stat-value" id="statAccuracy">99.2%</div>
@@ -152,9 +152,9 @@
             <div class="panel-title">Active Data Sources</div>
             <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
               <div>🟢 <strong>arXiv API</strong> (cs.AI, cs.CL, cs.LG)</div>
-              <div>🟢 <strong>Semantic Scholar</strong> (Academic Metadata)</div>
-              <div>🟢 <strong>ChromaDB Vector Store</strong> (Embeddings)</div>
-              <div>🟢 <strong>Citation Inspector Engine</strong></div>
+              <div>⚪ <strong>Semantic Scholar</strong> (planned)</div>
+              <div>⚪ <strong>Vector Store</strong> (planned)</div>
+              <div>🟢 <strong>Citation Viewer</strong></div>
             </div>
           </div>
         </div>
@@ -168,7 +168,7 @@
             <h3 id="reportTitleText">Executive Intelligence Report</h3>
             <div class="report-meta">
               <span>📅 Date: <strong id="reportDateText">2026-07-26</strong></span>
-              <span>🛡️ Grounding Audit: <strong style="color: var(--accent-emerald);">Passed (100% Citation Backed)</strong></span>
+              <span>🛡️ Grounding Audit: <strong style="color: var(--accent-emerald);">Not automated yet</strong></span>
             </div>
           </div>
           <div class="btn-group">
@@ -188,7 +188,7 @@
     <section id="arxiv" class="tab-content">
       <div class="hero-search" style="padding: 24px;">
         <div class="search-title">
-          <h2>Direct Academic Search (arXiv & Semantic Scholar)</h2>
+          <h2>Direct Academic Search (arXiv)</h2>
           <p>Search over 2,000,000+ open-access papers in Artificial Intelligence, Machine Learning, and Computational Linguistics.</p>
         </div>
         <div class="search-box">
@@ -213,7 +213,7 @@
           <i data-lucide="table" style="color: var(--accent-cyan);"></i> Comparative Methodology & Benchmark Matrix
         </div>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
-          Side-by-side comparative analysis synthesized automatically by the Analyst Agent.
+          Side-by-side comparative analysis (analysis not implemented yet).
         </p>
 
         <div class="matrix-table-container">
@@ -253,7 +253,7 @@
         <div class="graph-overlay-info">
           <div>🔵 <strong>Primary Research Topic</strong></div>
           <div>🟣 <strong>Retrieved Academic Papers</strong></div>
-          <div>🟢 <strong>Verified Citation Chunks</strong></div>
+          <div>🟢 <strong>Abstract Excerpts</strong></div>
         </div>
       </div>
     </section>

@@ -68,33 +68,29 @@ document.addEventListener('DOMContentLoaded', () => {
     ],
     "Multi-Agent Systems and Tool-Use Benchmarks": [
       {
-        id: "2308.08155",
+        id: "2308.00352",
         title: "MetaGPT: Meta Programming for Multi-Agent Collaborative Framework",
         authors: ["Sirui Hong", "Xiawu Zheng", "Jonathan Chen", "Yuheng Cheng"],
         summary: "MetaGPT encodes Standardized Operating Procedures (SOPs) into prompt sequences to orchestrate multi-agent collaboration, decomposing complex software tasks into specialized persona roles.",
         published: "2023-08-16",
-        pdf_url: "https://arxiv.org/pdf/2308.08155.pdf",
+        pdf_url: "https://arxiv.org/pdf/2308.00352.pdf",
         categories: ["cs.SE", "cs.AI"],
         chunks: [
           "Standard Operating Procedures (SOPs) assigned to specialized agent roles reduce task hallucination in multi-agent systems.",
           "Role-based communication channels prevent conversation collapse in deep agent graph execution."
         ]
-      },
-      {
-        id: "2401.03428",
-        title: "CrewAI: Framework for Orchestrating Role-Playing Autonomous AI Agents",
-        authors: ["Joao Moura", "Lucas Silva", "Beatriz Santos"],
-        summary: "CrewAI enables autonomous agents to assume distinct roles, delegate sub-tasks, share memory, and execute sequential and hierarchical workflows for domain-specific automation.",
-        published: "2024-01-08",
-        pdf_url: "https://arxiv.org/pdf/2401.03428.pdf",
-        categories: ["cs.AI"],
-        chunks: [
-          "Hierarchical agent delegation allows a manager agent to dynamically re-assign failing sub-tasks to specialized worker agents.",
-          "Shared memory contexts reduce redundant API vector store queries across long agent execution trajectories."
-        ]
       }
     ]
   };
+
+  // --- Remove demo claims from the page ---
+  const acc = document.getElementById('statAccuracy');
+  if (acc) acc.innerText = 'N/A';
+  const audit = document.getElementById('reportDateText');
+  if (audit) {
+    const label = audit.closest('span').nextElementSibling;
+    if (label) label.innerText = 'Audit: not automated yet';
+  }
 
   // --- TAB NAVIGATION ---
   const navBtns = document.querySelectorAll('.nav-btn');
@@ -134,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chips = document.querySelectorAll('.chip');
   const searchInput = document.getElementById('researchQueryInput');
   chips.forEach(chip => {
-    chip.addEventListener('click', () => window.selectChipTopic(chip));
+    // click handled by onclick in index.html
   });
 
   // --- ENTER KEY SUPPORT ---
@@ -150,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- PIPELINE EXECUTION ENGINE ---
   const runBtn = document.getElementById('runResearchBtn');
   if (runBtn) {
-    runBtn.addEventListener('click', () => window.launchResearchPipeline());
+    // click handled by onclick in index.html
   }
 
   window.launchResearchPipeline = function() {
@@ -201,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function processRetrievedPapers(papers) {
     state.papers = papers;
-    logMessage('Search Agent', `Retrieved ${papers.length} high-relevance papers from arXiv.`);
+    logMessage('Search Agent', state.usedSample ? `Live arXiv search unavailable. Showing ${papers.length} SAMPLE papers.` : `Retrieved ${papers.length} papers from arXiv.`);
     const countEl = document.getElementById('statPapersCount');
     if (countEl) countEl.innerText = papers.length;
     const progressEl = document.getElementById('pipelineProgressBar');
@@ -211,10 +207,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       setAgentNodeState('node-search', 'completed');
       setAgentNodeState('node-rag', 'active');
-      logMessage('RAG Synthesizer', `Splitting paper text into 500-token semantic chunks...`);
+      logMessage('RAG Synthesizer', `Picking opening sentences from each abstract...`);
 
       state.chunks = extractChunksFromPapers(papers);
-      logMessage('RAG Synthesizer', `Computed embeddings & cosine relevance scores for ${state.chunks.length} chunks.`);
+      logMessage('RAG Synthesizer', `Collected ${state.chunks.length} excerpts (embeddings not implemented yet).`);
       const chunksCountEl = document.getElementById('statChunksCount');
       if (chunksCountEl) chunksCountEl.innerText = state.chunks.length;
       if (progressEl) progressEl.style.width = '70%';
@@ -226,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         logMessage('Citation Verifier', `Cross-referencing claims against source chunks...`);
 
         state.claims = generateVerifiedClaims(state.chunks);
-        logMessage('Citation Verifier', `Audited ${state.claims.length} claims. Grounding verification: 100% Passed.`);
+        logMessage('Citation Verifier', `Linked ${state.claims.length} excerpts to their papers (no automatic verification).`);
         const citationsCountEl = document.getElementById('statCitationsCount');
         if (citationsCountEl) citationsCountEl.innerText = state.claims.length;
         if (progressEl) progressEl.style.width = '90%';
@@ -289,9 +285,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- PAPER RETRIEVAL ENGINE ---
   async function fetchPapersForQuery(query) {
+    state.usedSample = false;
     // Try querying arXiv via proxy first
     try {
-      const response = await fetch(`/api/arxiv?search_query=${encodeURIComponent(query)}&max_results=4`);
+      const stop = ['and','or','in','of','the','for','vs','with','a','an','on','to','generative','ai'];
+      const words = query.replace(/\(.*?\)/g, ' ').toLowerCase().match(/[a-z0-9-]+/g) || [];
+      const keys = words.filter(w => !stop.includes(w)).slice(0, 3);
+      const terms = keys.length ? keys : words;
+      const search = terms.map(w => `abs:"${w}"`).join(' AND ') + ' AND (cat:cs.AI OR cat:cs.CL OR cat:cs.LG OR cat:cs.CV)';
+      const response = await fetch(`/api/arxiv?search_query=${encodeURIComponent(search)}&max_results=4`);
       if (response.ok) {
         const xmlText = await response.text();
         const parser = new DOMParser();
@@ -315,10 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
               published,
               pdf_url: `https://arxiv.org/pdf/${id}.pdf`,
               categories: ["cs.AI"],
-              chunks: [
-                summary.slice(0, 150) + "...",
-                summary.slice(150, 320) + "..."
-              ]
+              chunks: (summary.match(/.+?[.!?](\s+|$)/g) || [summary]).slice(0, 2).map(x => x.trim())
             });
           });
           return parsed;
@@ -328,7 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
       console.log("Using rich fallback dataset", err);
     }
 
-    // High-fidelity fallback matched to query or defaults
+    // Live search failed or found nothing: tell the user these are sample papers
+    state.usedSample = true;
     for (const key in sampleDatabase) {
       if (query.toLowerCase().includes("reasoning") || query.toLowerCase().includes("o1") || query.toLowerCase().includes("deepseek")) {
         return sampleDatabase["Reasoning Models & Test-Time Compute in Generative AI"];
@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
     papers.forEach((p, pIdx) => {
       p.chunks.forEach((c, cIdx) => {
         chunks.push({
-          chunk_id: `[${chunks.length + 1}]`,
+          chunk_id: `[${pIdx + 1}]`,
           paper_id: p.id,
           paper_title: p.title,
           authors: p.authors.join(', '),
@@ -371,13 +371,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- REPORT & MATRIX RENDERING ---
   function renderSynthesisReport() {
     const body = document.getElementById('reportMarkdownBody');
+    document.getElementById('reportDateText').innerText = new Date().toISOString().slice(0, 10);
     document.getElementById('reportTitleText').innerText = `Intelligence Synthesis: ${state.query}`;
     
     let html = `
-      <p>This intelligence report was autonomously synthesized by the <strong>AI Research Agent</strong> pipeline. A total of <strong>${state.papers.length} primary papers</strong> were analyzed, chunked into vector embeddings, and verified against ground-truth citations.</p>
+      <p>This intelligence report was autonomously synthesized by the <strong>AI Research Agent</strong> pipeline. A total of <strong>${state.papers.length} primary papers</strong> were collected. Excerpts are quoted from their abstracts and are not automatically verified.</p>
 
       <h2>1. Architectural Breakdown & Core Methodologies</h2>
-      <p>Recent advances in <em>${escapeHtml(state.query)}</em> emphasize shifting computational budget from pure pre-training parameter expansion to dynamic inference-time reasoning and multi-agent coordination.</p>
     `;
 
     state.claims.forEach(c => {
@@ -428,10 +428,10 @@ document.addEventListener('DOMContentLoaded', () => {
       html += `
         <tr>
           <td><strong>${escapeHtml(p.title.slice(0, 45))}...</strong><br><small style="color: var(--text-dim);">arXiv:${p.id}</small></td>
-          <td><span class="pill">Transformer / RL</span></td>
-          <td>Test-Time Compute / Search</td>
-          <td><strong style="color: var(--accent-emerald);">+42% MATH</strong></td>
-          <td>Context Window Memory overhead</td>
+          <td>Not analysed yet</td>
+          <td>Not analysed yet</td>
+          <td>Not analysed yet</td>
+          <td>Not analysed yet</td>
         </tr>
       `;
     });
@@ -447,7 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
     title.innerText = `Source Audit Inspector ${claim.citation_id}`;
     body.innerHTML = `
       <div style="margin-bottom: 14px;">
-        <span class="pill" style="background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald);">Verified Ground Truth (${claim.confidence})</span>
+        <span class="pill" style="background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald);">Abstract excerpt (not verified)</span>
       </div>
       <h4 style="font-size: 1.1rem; margin-bottom: 8px; color: #a5b4fc;">${escapeHtml(claim.paper_title)}</h4>
       <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
@@ -587,6 +587,20 @@ chunks = splitter.split_text(document_raw_pdf)`
   });
 
   // --- EXPORT FUNCTIONALITY ---
+  const exportBibBtn = document.getElementById('exportBibtexBtn');
+  if (exportBibBtn) {
+    exportBibBtn.addEventListener('click', () => {
+      const entries = (state.papers || []).map(p =>
+        `@misc{arxiv${p.id.replace(/[^0-9]/g, '')},\n  title = {${p.title}},\n  author = {${p.authors.join(' and ')}},\n  year = {${p.published.slice(0, 4)}},\n  eprint = {${p.id}},\n  archivePrefix = {arXiv}\n}`);
+      const url = URL.createObjectURL(new Blob([entries.join('\n\n')], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'references.bib';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
   const exportMdBtn = document.getElementById('exportMarkdownBtn');
   if (exportMdBtn) {
     exportMdBtn.addEventListener('click', () => {

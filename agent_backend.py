@@ -26,6 +26,7 @@ if os.path.exists(env_path):
 # 0. API KEY CONFIGURATION (OpenAI / Gemini)
 # ==========================================
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 import os
 api_key = os.getenv("API_KEY")
 

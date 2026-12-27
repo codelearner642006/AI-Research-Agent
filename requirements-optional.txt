@@ -1,0 +1,4 @@
+# Optional dense semantic retrieval. First run downloads the model weights.
+sentence-transformers>=3.0.0
+scikit-learn>=1.4.0
+pypdf>=4.2.0\n

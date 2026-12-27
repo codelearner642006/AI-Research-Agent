@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Research Agent - arXiv Research Prototype</title>
+  <title>AI Research Agent 3.0 - Multi-Source Research Assistant</title>
   <link rel="stylesheet" href="style.css">
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -39,17 +39,23 @@
       <!-- Hero Search Card -->
       <div class="hero-search">
         <div class="search-title">
-          <h2>AI Research Assistant (Prototype)</h2>
-          <p>Enter a topic, fetch papers from arXiv, and view abstract excerpts with references.</p>
+          <h2>AI Research Assistant</h2>
+          <p>Ask academic or general-knowledge questions. The agent selects relevant sources, retrieves evidence, and prepares a cited report.</p>
         </div>
         
         <div class="search-box">
           <div class="search-input-wrapper">
-            <input type="text" id="researchQueryInput" placeholder="e.g. Reasoning Models & Test-Time Compute in Generative AI..." value="Reasoning Models & Test-Time Compute in Generative AI" onkeydown="if(event.key==='Enter'){event.preventDefault();window.launchResearchPipeline&&window.launchResearchPipeline();}">
+            <input type="text" id="researchQueryInput" placeholder="e.g. Reasoning Models & Test-Time Compute in Generative AI..." value="What is the history of Tirupati?" onkeydown="if(event.key==='Enter'){event.preventDefault();window.launchResearchPipeline&&window.launchResearchPipeline();}">
           </div>
           <button class="btn-primary" id="runResearchBtn" onclick="window.launchResearchPipeline && window.launchResearchPipeline()">
             <i data-lucide="play-circle"></i> Launch Research Pipeline
           </button>
+          <button class="btn-secondary" id="voiceInputBtn" type="button">🎙 Voice input</button>
+        </div>
+        <div class="pdf-upload-row" style="margin-top:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <label for="researchPdfInput">Add a research paper (PDF, max 10 MB):</label>
+          <input id="researchPdfInput" type="file" accept="application/pdf,.pdf">
+          <span id="pdfUploadStatus" aria-live="polite">Optional — search the web or analyze your own paper.</span>
         </div>
 
         <div class="quick-topics">
@@ -88,22 +94,22 @@
             <div class="agent-node" id="node-search">
               <div class="agent-icon">🔎</div>
               <div class="agent-name">Search Agent</div>
-              <div class="agent-role">arXiv / Web Retrieval</div>
+              <div class="agent-role">Academic / General Web</div>
             </div>
             <div class="agent-node" id="node-rag">
               <div class="agent-icon">⚡</div>
               <div class="agent-name">RAG Synthesizer</div>
-              <div class="agent-role">Abstract Excerpts</div>
+              <div class="agent-role">Chunk & Retrieve Evidence</div>
             </div>
             <div class="agent-node" id="node-verifier">
               <div class="agent-icon">🛡️</div>
-              <div class="agent-name">Citation Linker</div>
-              <div class="agent-role">Source Linking</div>
+              <div class="agent-name">Evidence Linker</div>
+              <div class="agent-role">Source URLs & Excerpts</div>
             </div>
             <div class="agent-node" id="node-writer">
               <div class="agent-icon">📊</div>
               <div class="agent-name">Report Writer</div>
-              <div class="agent-role">Markdown Synthesis</div>
+              <div class="agent-role">Cited Report</div>
             </div>
           </div>
 
@@ -114,7 +120,7 @@
 
           <!-- Live Agent Log Console -->
           <div class="card-title" style="font-size: 0.9rem; margin-bottom: 10px;">
-            <i data-lucide="terminal" style="color: var(--accent-cyan);"></i> Live Inter-Agent Thought Logs
+            <i data-lucide="terminal" style="color: var(--accent-cyan);"></i> Pipeline Execution Logs
           </div>
           <div class="live-logs-container" id="liveAgentLogs">
             <div class="log-entry">
@@ -131,30 +137,31 @@
             <div class="stat-grid">
               <div class="stat-card">
                 <div class="stat-value" id="statPapersCount">0</div>
-                <div class="stat-label">Papers Retrieved</div>
+                <div class="stat-label">Sources Retrieved</div>
               </div>
               <div class="stat-card">
                 <div class="stat-value" id="statChunksCount">0</div>
-                <div class="stat-label">Excerpts</div>
+                <div class="stat-label">Chunks Retrieved</div>
               </div>
               <div class="stat-card">
                 <div class="stat-value" id="statCitationsCount">0</div>
                 <div class="stat-label">Linked Excerpts</div>
               </div>
               <div class="stat-card">
-                <div class="stat-value" id="statAccuracy">99.2%</div>
+                <div class="stat-value" id="statAccuracy">N/A</div>
                 <div class="stat-label">Grounding Score</div>
               </div>
             </div>
           </div>
 
           <div class="panel-box">
-            <div class="panel-title">Active Data Sources</div>
+            <div class="panel-title">Available Data Sources</div>
             <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
-              <div>🟢 <strong>arXiv API</strong> (cs.AI, cs.CL, cs.LG)</div>
-              <div>⚪ <strong>Semantic Scholar</strong> (planned)</div>
+              <div>🟢 <strong>arXiv API</strong> (academic queries)</div>
+              <div>🟢 <strong>Wikipedia API</strong> (general knowledge)</div>
+              <div>⚪ <strong>Dense embeddings</strong> (optional install)</div>
               <div>⚪ <strong>Vector Store</strong> (planned)</div>
-              <div>🟢 <strong>Citation Viewer</strong></div>
+              <div>🟢 <strong>Source-linked evidence</strong></div>
             </div>
           </div>
         </div>
@@ -209,22 +216,23 @@
     <!-- TAB 3: REPORTS & MATRICES -->
     <section id="reports" class="tab-content">
       <div class="report-section">
+        <button class="btn-secondary" id="speakAnswerBtn" type="button">🔊 Read answer aloud</button>
         <div class="card-title" style="font-size: 1.3rem; margin-bottom: 16px;">
-          <i data-lucide="table" style="color: var(--accent-cyan);"></i> Comparative Methodology & Benchmark Matrix
+          <i data-lucide="table" style="color: var(--accent-cyan);"></i> Retrieved Source Overview
         </div>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
-          Side-by-side comparative analysis (analysis not implemented yet).
+          Review the sources retrieved for your latest research question. This view lists source metadata and links; it does not invent benchmark scores.
         </p>
 
         <div class="matrix-table-container">
           <table class="matrix-table">
             <thead>
               <tr>
-                <th>Paper / Model</th>
-                <th>Primary Architecture</th>
-                <th>Inference Technique</th>
-                <th>Benchmark Score</th>
-                <th>Key Limitation</th>
+                <th>Title / Source ID</th>
+                <th>Provider</th>
+                <th>Date</th>
+                <th>Source Link</th>
+                <th>Retrieved Text Preview</th>
               </tr>
             </thead>
             <tbody id="matrixTableBody">
@@ -241,7 +249,7 @@
         <div class="card-header" style="margin-bottom: 16px;">
           <div class="card-title">
             <i data-lucide="share-2" style="color: var(--accent-secondary);"></i>
-            Interactive Academic Knowledge & Author Graph
+            Interactive Research Source Graph
           </div>
           <div style="font-size: 0.85rem; color: var(--text-muted);">
             Click and drag nodes to explore paper relationships.
@@ -252,8 +260,8 @@
 
         <div class="graph-overlay-info">
           <div>🔵 <strong>Primary Research Topic</strong></div>
-          <div>🟣 <strong>Retrieved Academic Papers</strong></div>
-          <div>🟢 <strong>Abstract Excerpts</strong></div>
+          <div>🟣 <strong>Retrieved sources</strong></div>
+          <div>🟢 <strong>Evidence excerpts</strong></div>
         </div>
       </div>
     </section>
@@ -269,8 +277,8 @@
           <div class="file-item" data-file="server.py">
             <i data-lucide="server"></i> server.py
           </div>
-          <div class="file-item" data-file="rag_pipeline.py">
-            <i data-lucide="database"></i> rag_pipeline.py
+          <div class="file-item" data-file="app.js">
+            <i data-lucide="code"></i> app.js
           </div>
         </div>
 
@@ -328,7 +336,7 @@
         <div class="guide-card">
           <div class="guide-step-badge">PHASE 4: WEEK 4</div>
           <h3>4. Multi-Agent Systems</h3>
-          <p>Orchestrate specialized teams: Planner Agent (decomposition), Searcher Agent (retrieval), Analyst Agent (RAG), and Verifier Agent (citation audit).</p>
+          <p>Orchestrate specialized teams: Planner Agent (decomposition), Searcher Agent (retrieval), Analyst Agent (RAG), and Evidence Linker (source linking).</p>
           <div class="concept-pills">
             <span class="pill">LangGraph</span>
             <span class="pill">CrewAI</span>
@@ -340,7 +348,7 @@
         <div class="guide-card">
           <div class="guide-step-badge">PHASE 5: WEEK 5+</div>
           <h3>5. Verification & Frontend UI</h3>
-          <p>Eliminate AI hallucinations through grounding checks, generate BibTeX citations, build UI visualizers, and deploy for real-world research use.</p>
+          <p>Link excerpts to sources so readers can check them, generate BibTeX citations, build UI visualizers, and deploy for real-world research use.</p>
           <div class="concept-pills">
             <span class="pill">Citation Grounding</span>
             <span class="pill">Knowledge Graphs</span>

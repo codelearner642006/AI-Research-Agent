@@ -23,66 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
     graphLinks: []
   };
 
-  // Sample Pre-loaded Papers Database for high-fidelity fallback & instant demo
-  const sampleDatabase = {
-    "Reasoning Models & Test-Time Compute in Generative AI": [
-      {
-        id: "2401.14196",
-        title: "Scaling Inference-Time Compute for LLM Problem Solving",
-        authors: ["Anikait Singh", "Suhas Kotta", "Pratyush Sharma", "Suraj Nair"],
-        summary: "This paper evaluates strategies for scaling inference-time computation in LLMs. We demonstrate that searching over multiple generation candidates and using process-based reward models yields substantial reasoning improvements over purely scaling model size.",
-        published: "2024-01-25",
-        pdf_url: "https://arxiv.org/pdf/2401.14196.pdf",
-        categories: ["cs.AI", "cs.CL"],
-        chunks: [
-          "Searching over multiple generation candidates at test-time yields up to 42% accuracy boosts on MATH benchmarks.",
-          "Process-based reward models (PRMs) provide fine-grained step-by-step verification compared to outcome-based reward models."
-        ]
-      },
-      {
-        id: "2403.04121",
-        title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
-        authors: ["DeepSeek-AI Team", "Diarra Guo", "Zhenda Xie"],
-        summary: "We introduce DeepSeek-R1-Zero and DeepSeek-R1, which incorporate large-scale reinforcement learning without prior supervised fine-tuning data. DeepSeek-R1 demonstrates emergent self-correction, reasoning reflection, and chain-of-thought verification.",
-        published: "2025-01-20",
-        pdf_url: "https://arxiv.org/pdf/2403.04121.pdf",
-        categories: ["cs.AI", "cs.LG"],
-        chunks: [
-          "Pure reinforcement learning enables emergent reasoning behaviors such as self-correction and reflection without human SFT data.",
-          "Distillation of reasoning capabilities from large R1 models into smaller dense architectures yields impressive benchmark efficiency."
-        ]
-      },
-      {
-        id: "2402.01180",
-        title: "Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking",
-        authors: ["Eric Zelikman", "Georges Harik", "Yewen Pu", "Noah D. Goodman"],
-        summary: "We present Quiet-STaR, a generalization of STaR in which LMs learn to generate rationales at each token position to explain future text, improving reasoning across diverse arbitrary text tasks.",
-        published: "2024-03-14",
-        pdf_url: "https://arxiv.org/pdf/2402.01180.pdf",
-        categories: ["cs.CL", "cs.AI"],
-        chunks: [
-          "Language models can generate internal rationale tokens at every word step, enabling continuous reasoning during generation.",
-          "Quiet-STaR improves zero-shot performance on GSM8K by 11.2% and CommonsenseQA by 9.4%."
-        ]
-      }
-    ],
-    "Multi-Agent Systems and Tool-Use Benchmarks": [
-      {
-        id: "2308.00352",
-        title: "MetaGPT: Meta Programming for Multi-Agent Collaborative Framework",
-        authors: ["Sirui Hong", "Xiawu Zheng", "Jonathan Chen", "Yuheng Cheng"],
-        summary: "MetaGPT encodes Standardized Operating Procedures (SOPs) into prompt sequences to orchestrate multi-agent collaboration, decomposing complex software tasks into specialized persona roles.",
-        published: "2023-08-16",
-        pdf_url: "https://arxiv.org/pdf/2308.00352.pdf",
-        categories: ["cs.SE", "cs.AI"],
-        chunks: [
-          "Standard Operating Procedures (SOPs) assigned to specialized agent roles reduce task hallucination in multi-agent systems.",
-          "Role-based communication channels prevent conversation collapse in deep agent graph execution."
-        ]
-      }
-    ]
-  };
-
   // --- Remove demo claims from the page ---
   const acc = document.getElementById('statAccuracy');
   if (acc) acc.innerText = 'N/A';
@@ -143,115 +83,104 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- PIPELINE EXECUTION ENGINE ---
-  const runBtn = document.getElementById('runResearchBtn');
-  if (runBtn) {
-    // click handled by onclick in index.html
-  }
-
-  window.launchResearchPipeline = function() {
+  // --- REAL BACKEND PIPELINE ---
+  window.launchResearchPipeline = async function() {
     const searchInput = document.getElementById('researchQueryInput');
     const query = searchInput ? searchInput.value.trim() : '';
-    if (!query) return;
+    if (!query || state.isSearching) return;
 
     state.isSearching = true;
     state.query = query;
     state.logs = [];
-    
-    // UI Reset
+    state.papers = [];
+    state.chunks = [];
+    state.claims = [];
+
     const logsEl = document.getElementById('liveAgentLogs');
     if (logsEl) logsEl.innerHTML = '';
     const progressEl = document.getElementById('pipelineProgressBar');
-    if (progressEl) progressEl.style.width = '0%';
+    if (progressEl) progressEl.style.width = '5%';
     const reportSec = document.getElementById('reportPreviewSection');
     if (reportSec) reportSec.style.display = 'none';
-
+    ['node-planner','node-search','node-rag','node-verifier','node-writer'].forEach(id => {
+      const node = document.getElementById(id);
+      if (node) node.className = 'agent-node';
+    });
     updateStatusBadge('Processing', 'var(--accent-amber)');
-    
-    // Step 1: Planner Agent
-    setTimeout(() => {
+
+    try {
       setAgentNodeState('node-planner', 'active');
-      logMessage('Planner Agent', `Decomposing query: "${query}" into sub-hypotheses...`);
-      logMessage('Planner Agent', `Sub-query 1: Architectural foundations & test-time scaling.`);
-      logMessage('Planner Agent', `Sub-query 2: Benchmark evaluation & empirical metrics.`);
-      logMessage('Planner Agent', `Sub-query 3: Citation verification & hallucination audits.`);
-      if (progressEl) progressEl.style.width = '20%';
-    }, 400);
-
-    // Step 2: Search Agent
-    setTimeout(() => {
-      setAgentNodeState('node-planner', 'completed');
-      setAgentNodeState('node-search', 'active');
-      logMessage('Search Agent', `Connecting to arXiv API & Academic Catalogs...`);
-
-      // Retrieve papers safely with catch fallback
-      fetchPapersForQuery(query)
-        .then(papers => processRetrievedPapers(papers))
-        .catch(err => {
-          console.warn("API fetch error, fallback activated:", err);
-          const fallbackPapers = sampleDatabase["Reasoning Models & Test-Time Compute in Generative AI"];
-          processRetrievedPapers(fallbackPapers);
+      logMessage('Orchestrator', 'Sending your question to the Python research backend...');
+      const pdfInput = document.getElementById('researchPdfInput');
+      const pdfFile = pdfInput && pdfInput.files ? pdfInput.files[0] : null;
+      const pdfStatus = document.getElementById('pdfUploadStatus');
+      const requestPayload = { query };
+      if (pdfFile) {
+        if (pdfFile.size > 10 * 1024 * 1024) throw new Error('PDF must be 10 MB or smaller.');
+        if (pdfFile.type !== 'application/pdf' && !pdfFile.name.toLowerCase().endsWith('.pdf')) {
+          throw new Error('Please select a PDF file.');
+        }
+        if (pdfStatus) pdfStatus.textContent = 'Reading PDF…';
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+          reader.onerror = () => reject(new Error('Could not read the selected PDF.'));
+          reader.readAsDataURL(pdfFile);
         });
-    }, 800);
-  }
+        requestPayload.pdf_name = pdfFile.name;
+        requestPayload.pdf_base64 = dataUrl;
+      }
+      const response = await fetch('/api/research', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestPayload)
+      });
+      if (pdfStatus) pdfStatus.textContent = pdfFile ? 'PDF included in evidence retrieval.' : 'No PDF selected.';
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+      state.result = result;
+      state.papers = result.documents || [];
+      state.chunks = result.chunks || [];
+      state.claims = result.claims || [];
 
-  function processRetrievedPapers(papers) {
-    state.papers = papers;
-    logMessage('Search Agent', state.usedSample ? `Live arXiv search unavailable. Showing ${papers.length} SAMPLE papers.` : `Retrieved ${papers.length} papers from arXiv.`);
-    const countEl = document.getElementById('statPapersCount');
-    if (countEl) countEl.innerText = papers.length;
-    const progressEl = document.getElementById('pipelineProgressBar');
-    if (progressEl) progressEl.style.width = '45%';
+      const stages = [
+        ['node-planner', 'Planner Agent'],
+        ['node-search', 'Search Agent'],
+        ['node-rag', 'RAG Synthesizer'],
+        ['node-verifier', 'Evidence Linker'],
+        ['node-writer', 'Report Writer']
+      ];
+      stages.forEach((stage, index) => {
+        if (index > 0) setAgentNodeState(stages[index - 1][0], 'completed');
+        setAgentNodeState(stage[0], 'active');
+        if (progressEl) progressEl.style.width = `${20 + index * 18}%`;
+      });
+      (result.logs || []).forEach(item => logMessage(item.agent, item.message));
+      if (result.errors && result.errors.length) result.errors.forEach(err => logMessage('Notice', err));
 
-    // Step 3: RAG Synthesizer
-    setTimeout(() => {
-      setAgentNodeState('node-search', 'completed');
-      setAgentNodeState('node-rag', 'active');
-      logMessage('RAG Synthesizer', `Picking opening sentences from each abstract...`);
-
-      state.chunks = extractChunksFromPapers(papers);
-      logMessage('RAG Synthesizer', `Collected ${state.chunks.length} excerpts (embeddings not implemented yet).`);
-      const chunksCountEl = document.getElementById('statChunksCount');
-      if (chunksCountEl) chunksCountEl.innerText = state.chunks.length;
-      if (progressEl) progressEl.style.width = '70%';
-
-      // Step 4: Citation Verifier
-      setTimeout(() => {
-        setAgentNodeState('node-rag', 'completed');
-        setAgentNodeState('node-verifier', 'active');
-        logMessage('Citation Verifier', `Cross-referencing claims against source chunks...`);
-
-        state.claims = generateVerifiedClaims(state.chunks);
-        logMessage('Citation Verifier', `Linked ${state.claims.length} excerpts to their papers (no automatic verification).`);
-        const citationsCountEl = document.getElementById('statCitationsCount');
-        if (citationsCountEl) citationsCountEl.innerText = state.claims.length;
-        if (progressEl) progressEl.style.width = '90%';
-
-        // Step 5: Report Writer
-        setTimeout(() => {
-          setAgentNodeState('node-verifier', 'completed');
-          setAgentNodeState('node-writer', 'active');
-          logMessage('Report Writer', `Compiling executive Markdown report & benchmark matrix...`);
-
-          renderSynthesisReport();
-          renderMatrixTable();
-          
-          setAgentNodeState('node-writer', 'completed');
-          if (progressEl) progressEl.style.width = '100%';
-          updateStatusBadge('Completed', 'var(--accent-emerald)');
-          state.isSearching = false;
-
-          // Display report section
-          const reportSec = document.getElementById('reportPreviewSection');
-          if (reportSec) {
-            reportSec.style.display = 'block';
-            reportSec.scrollIntoView({ behavior: 'smooth' });
-          }
-
-        }, 800);
-      }, 800);
-    }, 800);
-  }
+      const metrics = result.metrics || {};
+      const setText = (id, value) => { const el = document.getElementById(id); if (el) el.innerText = value; };
+      setText('statPapersCount', metrics.sources ?? state.papers.length);
+      setText('statChunksCount', metrics.chunks_retrieved ?? state.chunks.length);
+      setText('statCitationsCount', metrics.linked_excerpts ?? state.claims.length);
+      setText('statAccuracy', 'N/A');
+      renderSynthesisReport();
+      renderMatrixTable();
+      stages.forEach(stage => setAgentNodeState(stage[0], 'completed'));
+      if (progressEl) progressEl.style.width = '100%';
+      updateStatusBadge('Completed', 'var(--accent-emerald)');
+      if (reportSec) {
+        reportSec.style.display = 'block';
+        reportSec.scrollIntoView({ behavior: 'smooth' });
+      }
+    } catch (error) {
+      console.error(error);
+      logMessage('Error', error.message || 'The research request failed.');
+      updateStatusBadge('Failed', 'var(--accent-rose)');
+    } finally {
+      state.isSearching = false;
+    }
+  };
 
   function setAgentNodeState(nodeId, stateClass) {
     const node = document.getElementById(nodeId);
@@ -283,140 +212,58 @@ document.addEventListener('DOMContentLoaded', () => {
     container.scrollTop = container.scrollHeight;
   }
 
-  // --- PAPER RETRIEVAL ENGINE ---
+  // --- ACADEMIC SEARCH API ---
   async function fetchPapersForQuery(query) {
-    state.usedSample = false;
-    // Try querying arXiv via proxy first
-    try {
-      const stop = ['and','or','in','of','the','for','vs','with','a','an','on','to','generative','ai'];
-      const words = query.replace(/\(.*?\)/g, ' ').toLowerCase().match(/[a-z0-9-]+/g) || [];
-      const keys = words.filter(w => !stop.includes(w)).slice(0, 3);
-      const terms = keys.length ? keys : words;
-      const search = terms.map(w => `abs:"${w}"`).join(' AND ') + ' AND (cat:cs.AI OR cat:cs.CL OR cat:cs.LG OR cat:cs.CV)';
-      const response = await fetch(`/api/arxiv?search_query=${encodeURIComponent(search)}&max_results=4`);
-      if (response.ok) {
-        const xmlText = await response.text();
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(xmlText, "text/xml");
-        const entries = xmlDoc.querySelectorAll("entry");
-
-        if (entries.length > 0) {
-          const parsed = [];
-          entries.forEach(entry => {
-            const id = entry.querySelector("id").textContent.split('/').pop();
-            const title = entry.querySelector("title").textContent.replace(/\n/g, ' ').trim();
-            const summary = entry.querySelector("summary").textContent.replace(/\n/g, ' ').trim();
-            const published = entry.querySelector("published").textContent.slice(0, 10);
-            const authorEls = entry.querySelectorAll("author name");
-            const authors = Array.from(authorEls).map(a => a.textContent);
-            parsed.push({
-              id,
-              title,
-              authors,
-              summary,
-              published,
-              pdf_url: `https://arxiv.org/pdf/${id}.pdf`,
-              categories: ["cs.AI"],
-              chunks: (summary.match(/.+?[.!?](\s+|$)/g) || [summary]).slice(0, 2).map(x => x.trim())
-            });
-          });
-          return parsed;
-        }
-      }
-    } catch (err) {
-      console.log("Using rich fallback dataset", err);
-    }
-
-    // Live search failed or found nothing: tell the user these are sample papers
-    state.usedSample = true;
-    for (const key in sampleDatabase) {
-      if (query.toLowerCase().includes("reasoning") || query.toLowerCase().includes("o1") || query.toLowerCase().includes("deepseek")) {
-        return sampleDatabase["Reasoning Models & Test-Time Compute in Generative AI"];
-      }
-      if (query.toLowerCase().includes("agent") || query.toLowerCase().includes("tool") || query.toLowerCase().includes("rag")) {
-        return sampleDatabase["Multi-Agent Systems and Tool-Use Benchmarks"];
-      }
-    }
-    return sampleDatabase["Reasoning Models & Test-Time Compute in Generative AI"];
-  }
-
-  function extractChunksFromPapers(papers) {
-    const chunks = [];
-    papers.forEach((p, pIdx) => {
-      p.chunks.forEach((c, cIdx) => {
-        chunks.push({
-          chunk_id: `[${pIdx + 1}]`,
-          paper_id: p.id,
-          paper_title: p.title,
-          authors: p.authors.join(', '),
-          excerpt: c,
-          score: (0.92 - (cIdx * 0.05)).toFixed(2)
-        });
-      });
-    });
-    return chunks;
-  }
-
-  function generateVerifiedClaims(chunks) {
-    return chunks.map((c, idx) => ({
-      citation_id: c.chunk_id,
-      claim: c.excerpt,
-      paper_title: c.paper_title,
-      paper_id: c.paper_id,
-      authors: c.authors,
-      confidence: `${Math.round(c.score * 100)}%`
-    }));
+    const response = await fetch(`/api/arxiv?search_query=${encodeURIComponent(query)}&max_results=8`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Academic search failed');
+    return data.papers || [];
   }
 
   // --- REPORT & MATRIX RENDERING ---
   function renderSynthesisReport() {
     const body = document.getElementById('reportMarkdownBody');
-    document.getElementById('reportDateText').innerText = new Date().toISOString().slice(0, 10);
-    document.getElementById('reportTitleText').innerText = `Intelligence Synthesis: ${state.query}`;
-    
-    let html = `
-      <p>This intelligence report was autonomously synthesized by the <strong>AI Research Agent</strong> pipeline. A total of <strong>${state.papers.length} primary papers</strong> were collected. Excerpts are quoted from their abstracts and are not automatically verified.</p>
+    if (!body) return;
+    const result = state.result || {};
+    const metrics = result.metrics || {};
+    const dateEl = document.getElementById('reportDateText');
+    const titleEl = document.getElementById('reportTitleText');
+    if (dateEl) dateEl.innerText = new Date().toISOString().slice(0, 10);
+    if (titleEl) titleEl.innerText = `Research Report: ${state.query}`;
 
-      <h2>1. Architectural Breakdown & Core Methodologies</h2>
-    `;
-
-    state.claims.forEach(c => {
-      html += `
-        <blockquote>
-          "${escapeHtml(c.claim)}"
-          <span class="citation-badge" data-id="${c.citation_id}">${c.citation_id}</span>
-        </blockquote>
-      `;
+    let html = `<p><strong>Question type:</strong> ${escapeHtml(result.query_type || 'general')} · <strong>Synthesis:</strong> ${escapeHtml(result.llm_provider || 'Not specified')} · <strong>Retrieval:</strong> ${escapeHtml(result.retrieval_method || 'Not specified')}</p>`;
+    html += `<div class="notice-card" style="padding:12px;margin:12px 0;border:1px solid var(--border-color);border-radius:10px;"><strong>Evidence note:</strong> Sources are linked to excerpts. This version does not claim that every statement has been independently fact-checked. Grounding score: Not calculated.</div>`;
+    html += `<h2>Research synthesis</h2><div class="research-answer">${markdownToSafeHtml(result.answer_markdown || 'No answer was generated.')}</div>`;
+    html += `<h2>Cited excerpts (${(result.chunks || []).length})</h2><ol style="margin-left:20px;">`;
+    (result.chunks || []).forEach(doc => {
+      const url = safeUrl(doc.url);
+      html += `<li style="margin-bottom:10px;"><strong>${escapeHtml(doc.title || 'Untitled source')}</strong> <span class="citation-badge">${escapeHtml(doc.source || 'Source')}</span><br><small>${escapeHtml((doc.authors || []).slice(0,4).join(', '))}</small><br>${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer">Open source</a>` : ''}</li>`;
     });
-
-    html += `
-      <h2>2. Academic Reference Bibliography</h2>
-      <ol style="margin-left: 20px;">
-    `;
-
-    state.papers.forEach((p, idx) => {
-      html += `
-        <li style="margin-bottom: 8px;">
-          <strong>${escapeHtml(p.title)}</strong> (${p.published.slice(0,4)}). 
-          <em>${escapeHtml(p.authors.join(', '))}</em>. 
-          arXiv:${p.id} [<a href="${p.pdf_url}" target="_blank" style="color: var(--accent-cyan);">PDF Link</a>]
-        </li>
-      `;
-    });
-
-    html += `</ol>`;
+    html += '</ol>';
+    if (result.errors && result.errors.length) {
+      html += `<h2>Retrieval notices</h2><ul>${result.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`;
+    }
     body.innerHTML = html;
+  }
 
-    // Attach click listeners for citation popovers
-    body.querySelectorAll('.citation-badge').forEach(badge => {
-      badge.addEventListener('click', () => {
-        const id = badge.dataset.id;
-        const claim = state.claims.find(c => c.citation_id === id);
-        if (claim) {
-          openCitationModal(claim);
-        }
-      });
-    });
+  function markdownToSafeHtml(markdown) {
+    // Escape first, then apply a deliberately small Markdown subset.
+    let html = escapeHtml(markdown || '');
+    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h2>$1</h2>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/\[(\d+)\]/g, '<span class="citation-badge">[$1]</span>')
+      .replace(/\n/g, '<br>');
+    return html;
+  }
+
+  function safeUrl(value) {
+    try {
+      const url = new URL(value);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch (_) { return ''; }
   }
 
   function renderMatrixTable() {
@@ -427,11 +274,11 @@ document.addEventListener('DOMContentLoaded', () => {
     state.papers.forEach(p => {
       html += `
         <tr>
-          <td><strong>${escapeHtml(p.title.slice(0, 45))}...</strong><br><small style="color: var(--text-dim);">arXiv:${p.id}</small></td>
-          <td>Not analysed yet</td>
-          <td>Not analysed yet</td>
-          <td>Not analysed yet</td>
-          <td>Not analysed yet</td>
+          <td><strong>${escapeHtml(p.title.slice(0, 70))}</strong><br><small style="color: var(--text-dim);">${escapeHtml(p.source || 'Source')} · ${escapeHtml(p.id || '')}</small></td>
+          <td>${escapeHtml(p.source || 'Unknown')}</td>
+          <td>${escapeHtml(p.published || 'Not provided')}</td>
+          <td>${p.url ? `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer">Open source</a>` : 'Not available'}</td>
+          <td>${escapeHtml((p.summary || '').slice(0, 180))}${(p.summary || '').length > 180 ? '…' : ''}</td>
         </tr>
       `;
     });
@@ -488,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
       { id: 'root', label: state.query || 'AI Research Agent', color: '#6366f1', radius: 24, x: width/2, y: height/2 }
     ];
 
-    const papers = state.papers.length > 0 ? state.papers : sampleDatabase["Reasoning Models & Test-Time Compute in Generative AI"];
+    const papers = state.papers.length > 0 ? state.papers : []; 
     papers.forEach((p, idx) => {
       const angle = (idx / papers.length) * Math.PI * 2;
       const px = width/2 + Math.cos(angle) * 160;
@@ -536,39 +383,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- CODE LAB FILE VIEWER ---
   const codeFiles = {
-    'agent_backend.py': `# Multi-Agent Reference Architecture
-class ResearchPipeline:
-    def __init__(self):
-        self.planner = PlannerAgent()
-        self.searcher = ArxivSearchAgent()
-        self.rag = RAGSynthesizerAgent()
-        self.verifier = CitationVerifierAgent()
-        self.writer = ReportWriterAgent()
+    'agent_backend.py': `"""CLI entry point for AI Research Agent 3.0."""
+from server import load_env, run_research
 
-    def execute(self, topic: str):
-        state = ResearchState(query=topic)
-        state = self.planner.run(state)
-        state = self.searcher.run(state)
-        state = self.rag.run(state)
-        state = self.verifier.run(state)
-        return self.writer.run(state)`,
-    'server.py': `# Python Standard Library HTTP Server
-import http.server
-import socketserver
+load_env()
+question = input("Enter a research question: ").strip()
+result = run_research(question)
+print(result["report_markdown"])`,
+    'server.py': `def run_research(query: str):
+    query_type = classify_query(query)
+    sub_questions = plan_query(query, query_type)
 
-PORT = 8000
-handler = http.server.SimpleHTTPRequestHandler
-with socketserver.TCPServer(("", PORT), handler) as httpd:
-    print(f"Serving at port {PORT}")
-    httpd.serve_forever()`,
-    'rag_pipeline.py': `# RAG Vector Embedding & Chunking Strategy
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+    if query_type == "academic":
+        documents = search_arxiv(query)
+    else:
+        documents = search_wikipedia(query)
 
-splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,
-    chunk_overlap=50
-)
-chunks = splitter.split_text(document_raw_pdf)`
+    chunks = split_chunks(documents)
+    relevant, method = retrieve_chunks(query, chunks)
+    answer, provider = call_llm(query, query_type, relevant)
+    return { query, query_type, documents, chunks: relevant, answer_markdown: answer, llm_provider: provider }`,
+    'app.js': `const response = await fetch('/api/research', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ query })
+});
+const result = await response.json();
+renderResearchReport(result);`
   };
 
   function loadCodeLabFile(filename) {
@@ -590,8 +431,12 @@ chunks = splitter.split_text(document_raw_pdf)`
   const exportBibBtn = document.getElementById('exportBibtexBtn');
   if (exportBibBtn) {
     exportBibBtn.addEventListener('click', () => {
-      const entries = (state.papers || []).map(p =>
-        `@misc{arxiv${p.id.replace(/[^0-9]/g, '')},\n  title = {${p.title}},\n  author = {${p.authors.join(' and ')}},\n  year = {${p.published.slice(0, 4)}},\n  eprint = {${p.id}},\n  archivePrefix = {arXiv}\n}`);
+      const entries = (state.papers || []).map((p, index) => {
+        const key = String(p.id || `source${index + 1}`).replace(/[^A-Za-z0-9]/g, '');
+        const authors = (p.authors || []).join(' and ');
+        const year = (p.published || '').slice(0, 4);
+        return `@misc{${key || `source${index + 1}`},\n  title = {${p.title || 'Untitled source'}},\n  author = {${authors}},\n  year = {${year}},\n  howpublished = {${p.source || 'Web source'}},\n  url = {${p.url || ''}}\n}`;
+      });
       const url = URL.createObjectURL(new Blob([entries.join('\n\n')], { type: 'text/plain' }));
       const a = document.createElement('a');
       a.href = url;
@@ -642,5 +487,43 @@ chunks = splitter.split_text(document_raw_pdf)`
 
   function escapeHtml(str) {
     return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // --- OPTIONAL BROWSER VOICE INPUT / OUTPUT ---
+  const voiceButton = document.getElementById('voiceInputBtn');
+  if (voiceButton) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      voiceButton.disabled = true;
+      voiceButton.title = 'Voice input is not supported in this browser. Try Chrome or Edge.';
+    } else {
+      voiceButton.addEventListener('click', () => {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-IN';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        voiceButton.innerText = 'Listening…';
+        recognition.onresult = event => {
+          const transcript = event.results[0][0].transcript;
+          const input = document.getElementById('researchQueryInput');
+          if (input) input.value = transcript;
+          voiceButton.innerText = '🎙 Voice input';
+        };
+        recognition.onerror = () => { voiceButton.innerText = '🎙 Voice input'; };
+        recognition.onend = () => { voiceButton.innerText = '🎙 Voice input'; };
+        recognition.start();
+      });
+    }
+  }
+  const speakButton = document.getElementById('speakAnswerBtn');
+  if (speakButton) {
+    speakButton.addEventListener('click', () => {
+      if (!('speechSynthesis' in window) || !state.result) return;
+      window.speechSynthesis.cancel();
+      const text = (state.result.answer_markdown || '').replace(/[#*_`]/g, '').slice(0, 7000);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-IN';
+      window.speechSynthesis.speak(utterance);
+    });
   }
 });

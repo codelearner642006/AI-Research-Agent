@@ -496,6 +496,9 @@ def run_research(query: str, uploaded_pdf: dict[str, str] | None = None) -> dict
         main = [c for c in chunks if c["title"].lower() == topic]
         if main:
             relevant = (main[:6] + [c for c in relevant if c not in main])[:8]
+        hit = next((c for c in chunks if best_line(query, [c])), None)
+        if hit and hit not in relevant:
+            relevant = [hit] + relevant[:7]
     log("RAG Retrieval Agent", f"Created {len(chunks)} text chunks; selected {len(relevant)} using {retrieval_method}.")
 
     # Claims are source-linked excerpts, not automatically fact-verified claims.

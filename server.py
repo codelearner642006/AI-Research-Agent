@@ -26,7 +26,7 @@ from typing import Any
 PORT = int(os.environ.get("PORT", "8000"))
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_FILES = {"/", "/index.html", "/app.js", "/style.css"}
-APP_VERSION = "3.0"
+APP_VERSION = "3.2"
 MAX_PDF_BYTES = 10 * 1024 * 1024
 USER_AGENT = f"AIResearchAgent/{APP_VERSION} (student research project)"
 
@@ -112,13 +112,48 @@ def search_arxiv(query: str, limit: int = 6) -> list[dict[str, Any]]:
     return papers
 
 
+ROLE_CLUES = {
+    "wife": r"married|wife|wedding", "husband": r"married|husband|wedding",
+    "hero": r"starring|stars", "heroine": r"starring|stars",
+    "actor": r"starring|stars", "actress": r"starring|stars",
+    "director": r"directed", "father": r"son of|daughter of|father",
+    "mother": r"son of|daughter of|mother",
+}
+ROLES = "|".join(ROLE_CLUES)
+
+
+def asked_role(query: str) -> str:
+    match = re.search(rf"^\s*who\b.*\b({ROLES})\b", query, re.I)
+    return match.group(1).lower() if match else ""
+
+
+def best_line(query: str, chunks: list[dict[str, Any]]) -> str:
+    """Pick the sentence about the topic that mentions what was asked."""
+    role = asked_role(query)
+    if not role:
+        return ""
+    topic = wiki_topic(query).lower()
+    for chunk in chunks:
+        if chunk["title"].lower() != topic:
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+", chunk["content"]):
+            if re.search(rf"\b(?:{ROLE_CLUES[role]})\b", sentence, re.I):
+                return sentence.strip()
+    return ""
+
+
 def wiki_topic(query: str) -> str:
     """Turn 'What is the history of Tirupati?' into 'Tirupati'."""
+    who = r"^\s*who(?:\s+is|\s+was|'s)\s+(?:the\s+)?"
+    for pattern in (rf"{who}(?:{ROLES})\s+(?:of|in)\s+(.+)", rf"{who}(.+?)(?:'s)?\s+(?:{ROLES})\s*\??$", rf"{who}(.+)"):
+        match = re.match(pattern, query, re.I)
+        if match:
+            return match.group(1).strip(" ?.!") or query
     topic = re.sub(r"^\s*(what is|what's|tell me|explain|give me)?\s*(about\s+)?(the\s+)?(history of\s+)?", "", query, flags=re.I)
     return topic.strip(" ?.!") or query
 
 
-def fetch_wiki_text(title: str, want_history: bool) -> str:
+def fetch_wiki_text(title: str, want_history: bool, want_personal: bool = False) -> str:
     """Return the introduction, plus the History section when it is asked for."""
     url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({
         "action": "query", "prop": "extracts", "explaintext": 1,
@@ -132,17 +167,26 @@ def fetch_wiki_text(title: str, want_history: bool) -> str:
         if match:
             history = re.sub(r"^=+.*?=+ *$", "", match.group(1), flags=re.M).strip()
             intro = f"{intro}\n\n{history[:5000]}"
+    if want_personal:
+        match = re.search(r"^== *(?:Personal life|Marriage) *== *$(.*?)(?=^== [^=]|\Z)", text, re.M | re.S)
+        if match:
+            personal = re.sub(r"^=+.*?=+ *$", "", match.group(1), flags=re.M).strip()
+            intro = f"{intro}\n\n{personal[:3000]}"
     return intro
 
 
 def search_wikipedia(query: str, limit: int = 5) -> list[dict[str, Any]]:
     search_url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({
         "action": "query", "list": "search", "srsearch": wiki_topic(query),
-        "format": "json", "srlimit": limit,
+        "format": "json", "srlimit": limit, "srinfo": "suggestion",
     })
     data = json.loads(http_get(search_url).decode("utf-8"))
+    found = data.get("query", {})
+    suggestion = found.get("searchinfo", {}).get("suggestion")
+    if not found.get("search") and suggestion and suggestion.lower() != query.lower():
+        return search_wikipedia(suggestion, limit)  # spelling correction
     results = []
-    for item in data.get("query", {}).get("search", []):
+    for item in found.get("search", []):
         title = item.get("title", "")
         page_url = "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
         summary_url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_"))
@@ -151,7 +195,7 @@ def search_wikipedia(query: str, limit: int = 5) -> list[dict[str, Any]]:
             extract = summary_data.get("extract", "")
             if len(results) < 2:
                 try:
-                    extract = fetch_wiki_text(title, "history" in query.lower()) or extract
+                    extract = fetch_wiki_text(title, "history" in query.lower(), asked_role(query) in ("wife", "husband")) or extract
                 except Exception:
                     pass  # keep the short summary
             canonical = summary_data.get("content_urls", {}).get("desktop", {}).get("page", page_url)
@@ -472,6 +516,9 @@ def run_research(query: str, uploaded_pdf: dict[str, str] | None = None) -> dict
         errors.append(f"LLM request failed: {exc}")
     if not answer:
         answer = make_extractive_answer(query, relevant)
+        line = best_line(query, relevant)
+        if line:
+            answer = f"**Most relevant line:** {line}\n\n{answer}"
     log("Report Writer", "Prepared an evidence-based report." if llm_provider not in ("No LLM API key configured", "LLM request failed") else "Prepared an extractive report; configure an LLM key for generated synthesis.")
 
     report_lines = [f"# AI Research Report: {query}\n", f"**Research type:** {query_type}  ", f"**Generated:** {datetime.now().astimezone().isoformat(timespec='minutes')}  ", f"**Synthesis engine:** {llm_provider}  ", f"**Retrieval:** {retrieval_method}\n", answer, "\n## Sources\n"]

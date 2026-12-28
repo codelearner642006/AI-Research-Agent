@@ -2,15 +2,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --bg-primary: #0a0d14;
-  --bg-secondary: #121824;
-  --bg-card: rgba(22, 30, 46, 0.7);
-  --bg-card-hover: rgba(30, 42, 64, 0.8);
+  --bg-primary: #0f1b1d;
+  --bg-secondary: #16272a;
+  --bg-card: rgba(25, 46, 49, 0.75);
+  --bg-card-hover: rgba(34, 61, 65, 0.85);
   --border-color: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(99, 102, 241, 0.3);
+  --border-accent: rgba(240, 180, 90, 0.35);
   
-  --accent-primary: #6366f1; /* Indigo */
-  --accent-secondary: #8b5cf6; /* Purple */
+  --accent-primary: #2f8f83; /* Indigo */
+  --accent-secondary: #c98a3c; /* Purple */
   --accent-cyan: #06b6d4; /* Cyan */
   --accent-emerald: #10b981; /* Emerald */
   --accent-amber: #f59e0b; /* Amber */
@@ -816,3 +816,5 @@ pre code {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+:focus-visible { outline: 2px solid #f0b45a; outline-offset: 2px; }

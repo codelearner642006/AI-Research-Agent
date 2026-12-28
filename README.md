@@ -1,4 +1,4 @@
-# AI Research Agent 3.0
+# AI Research Agent 3.2
 
 A multi-source research assistant that classifies a question, selects a relevant retrieval path, collects source material, ranks evidence chunks, links excerpts to source URLs, and produces a research report.
 

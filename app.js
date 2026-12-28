@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- CODE LAB FILE VIEWER ---
   const codeFiles = {
-    'agent_backend.py': `"""CLI entry point for AI Research Agent 3.0."""
+    'agent_backend.py': `"""CLI entry point for AI Research Agent 3.2."""
 from server import load_env, run_research
 
 load_env()

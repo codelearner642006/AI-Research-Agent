@@ -51,7 +51,7 @@ class ResearchAgentTests(unittest.TestCase):
             server.extract_pdf_text(b"%PDF-" + b"x" * server.MAX_PDF_BYTES)
 
     def test_app_version_is_consistent(self):
-        self.assertEqual(server.APP_VERSION, "3.0")
+        self.assertEqual(server.APP_VERSION, "3.2")
 
     def test_source_list_matches_citation_numbers(self):
         docs = [{"id": "d", "title": "Doc", "summary": "alpha " * 300, "url": "https://x/1", "source": "Wikipedia"}]
